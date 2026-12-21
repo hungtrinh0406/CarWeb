@@ -1,0 +1,54 @@
+name: Build CarWeb TIPA (TrollStore)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build iOS TIPA & IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and ldid
+        run: |
+          brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate
+
+      - name: Build unsigned Release app
+        run: |
+          xcodebuild -project CarWeb.xcodeproj -scheme CarWeb -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
+
+      - name: Sign with CarPlay Entitlements (ldid) and package .tipa / .ipa
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/CarWeb.app"
+          test -d "$APP_PATH"
+
+          mkdir -p dist/Payload
+          cp -R "$APP_PATH" dist/Payload/CarWeb.app
+
+          rm -rf dist/Payload/CarWeb.app/_CodeSignature
+          chmod +x dist/Payload/CarWeb.app/CarWeb
+          ldid -SCarWeb/CarWeb.entitlements dist/Payload/CarWeb.app/CarWeb
+
+          ldid -e dist/Payload/CarWeb.app/CarWeb
+
+          cd dist
+          zip -qry ../CarWeb.tipa Payload
+          cp ../CarWeb.tipa ../CarWeb.ipa
+
+      - name: Upload CarWeb.tipa and CarWeb.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: CarWeb-TrollStore-Build
+          path: |
+            CarWeb.tipa
+            CarWeb.ipa
+          retention-days: 30
