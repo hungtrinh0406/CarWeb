@@ -11,7 +11,7 @@ private final class BookmarkTileCell: UICollectionViewCell {
         super.init(frame: frame)
         contentView.backgroundColor = UIColor(red: 0.14, green: 0.17, blue: 0.24, alpha: 1.0)
         contentView.layer.cornerRadius = 12
-        contentView.layer.borderColor = UIColor(white: 1.0, alpha: 0.12).cgColor
+        contentView.layer.borderColor = UIColor(white: 1.0, alpha: 0.14).cgColor
         contentView.layer.borderWidth = 1
 
         badgeLabel.font = .systemFont(ofSize: 20, weight: .bold)
@@ -82,7 +82,7 @@ final class CarPlayBookmarksView: UIView, UICollectionViewDataSource, UICollecti
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
 
         super.init(frame: frame)
-        backgroundColor = UIColor(red: 0.05, green: 0.07, blue: 0.11, alpha: 0.96)
+        backgroundColor = UIColor(red: 0.05, green: 0.07, blue: 0.11, alpha: 0.97)
         setupUI()
         reloadData()
     }
@@ -99,29 +99,30 @@ final class CarPlayBookmarksView: UIView, UICollectionViewDataSource, UICollecti
 
         let titleLabel = UILabel()
         titleLabel.text = "★ Trang web đã lưu"
-        titleLabel.font = .systemFont(ofSize: 16, weight: .bold)
+        titleLabel.font = .systemFont(ofSize: 15, weight: .bold)
         titleLabel.textColor = .white
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
-        let saveBtn = UIButton(type: .system)
-        saveBtn.setTitle("+ Lưu trang này", for: .normal)
-        saveBtn.setTitleColor(.white, for: .normal)
-        saveBtn.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
-        saveBtn.backgroundColor = .systemOrange
-        saveBtn.layer.cornerRadius = 8
-        saveBtn.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+        let saveBtn = CarPlayTouchButton(
+            title: "+ Lưu trang này",
+            backgroundColor: UIColor(red: 0.90, green: 0.50, blue: 0.10, alpha: 1.0),
+            fontSize: 12,
+            horizontalPadding: 10,
+            onTap: { [weak self] in
+                self?.onSaveCurrentPage?()
+                self?.reloadData()
+            }
+        )
         saveBtn.translatesAutoresizingMaskIntoConstraints = false
-        saveBtn.addTarget(self, action: #selector(tapSaveCurrent), for: .touchUpInside)
 
-        let closeBtn = UIButton(type: .system)
-        closeBtn.setTitle("Đóng", for: .normal)
-        closeBtn.setTitleColor(.white, for: .normal)
-        closeBtn.titleLabel?.font = .systemFont(ofSize: 13, weight: .bold)
-        closeBtn.backgroundColor = .systemRed
-        closeBtn.layer.cornerRadius = 8
-        closeBtn.contentEdgeInsets = UIEdgeInsets(top: 6, left: 12, bottom: 6, right: 12)
+        let closeBtn = CarPlayTouchButton(
+            title: "Đóng",
+            backgroundColor: UIColor(red: 0.82, green: 0.20, blue: 0.22, alpha: 1.0),
+            fontSize: 12,
+            horizontalPadding: 12,
+            onTap: { [weak self] in self?.onClose?() }
+        )
         closeBtn.translatesAutoresizingMaskIntoConstraints = false
-        closeBtn.addTarget(self, action: #selector(tapClose), for: .touchUpInside)
 
         header.addSubview(titleLabel)
         header.addSubview(saveBtn)
@@ -145,9 +146,11 @@ final class CarPlayBookmarksView: UIView, UICollectionViewDataSource, UICollecti
 
             closeBtn.trailingAnchor.constraint(equalTo: header.trailingAnchor, constant: -12),
             closeBtn.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+            closeBtn.heightAnchor.constraint(equalToConstant: 32),
 
             saveBtn.trailingAnchor.constraint(equalTo: closeBtn.leadingAnchor, constant: -8),
             saveBtn.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+            saveBtn.heightAnchor.constraint(equalToConstant: 32),
 
             collectionView.topAnchor.constraint(equalTo: header.bottomAnchor),
             collectionView.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -159,15 +162,6 @@ final class CarPlayBookmarksView: UIView, UICollectionViewDataSource, UICollecti
     func reloadData() {
         bookmarks = WebSessionManager.shared.loadBookmarks()
         collectionView.reloadData()
-    }
-
-    @objc private func tapSaveCurrent() {
-        onSaveCurrentPage?()
-        reloadData()
-    }
-
-    @objc private func tapClose() {
-        onClose?()
     }
 
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
@@ -190,9 +184,9 @@ final class CarPlayBookmarksView: UIView, UICollectionViewDataSource, UICollecti
         sizeForItemAt indexPath: IndexPath
     ) -> CGSize {
         let width = collectionView.bounds.width
-        let columns: CGFloat = width >= 900 ? 4 : (width >= 600 ? 3 : 2)
+        let columns: CGFloat = width >= 900 ? 4 : (width >= 560 ? 3 : 2)
         let horizontalPadding: CGFloat = 24 + (columns - 1) * 10
-        let cellWidth = max(140, floor((width - horizontalPadding) / columns))
+        let cellWidth = max(130, floor((width - horizontalPadding) / columns))
         return CGSize(width: cellWidth, height: 60)
     }
 }

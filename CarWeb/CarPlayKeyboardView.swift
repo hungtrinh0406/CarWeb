@@ -22,16 +22,16 @@ final class CarPlayKeyboardView: UIView {
     var onClose: (() -> Void)?
 
     private var isUppercase: Bool = false
-    private var letterButtons: [UIButton] = []
+    private var letterButtons: [CarPlayTouchButton] = []
 
     private let previewLabel = UILabel()
-    private let modeButton = UIButton(type: .system)
-    private let shiftButton = UIButton(type: .system)
+    private var modeButton: CarPlayTouchButton!
+    private var shiftButton: CarPlayTouchButton!
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = UIColor(red: 0.08, green: 0.09, blue: 0.12, alpha: 0.97)
-        layer.borderColor = UIColor(white: 1.0, alpha: 0.14).cgColor
+        backgroundColor = UIColor(red: 0.06, green: 0.07, blue: 0.10, alpha: 0.98)
+        layer.borderColor = UIColor(white: 1.0, alpha: 0.18).cgColor
         layer.borderWidth = 1
         setupLayout()
         updateHeaderUI()
@@ -56,27 +56,44 @@ final class CarPlayKeyboardView: UIView {
             rootStack.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6)
         ])
 
+        // Header bar: Mode toggle + Live input preview + Clear + Close
         let headerStack = UIStackView()
         headerStack.axis = .horizontal
         headerStack.spacing = 6
         headerStack.heightAnchor.constraint(equalToConstant: 34).isActive = true
 
-        modeButton.titleLabel?.font = .systemFont(ofSize: 12, weight: .bold)
-        modeButton.setTitleColor(.white, for: .normal)
-        modeButton.backgroundColor = .systemBlue
-        modeButton.layer.cornerRadius = 6
-        modeButton.widthAnchor.constraint(equalToConstant: 108).isActive = true
-        modeButton.addTarget(self, action: #selector(toggleMode), for: .touchUpInside)
+        modeButton = CarPlayTouchButton(
+            title: "URL",
+            backgroundColor: UIColor(red: 0.12, green: 0.45, blue: 0.90, alpha: 1.0),
+            fontSize: 12,
+            onTap: { [weak self] in self?.toggleMode() }
+        )
+        modeButton.widthAnchor.constraint(equalToConstant: 96).isActive = true
 
-        previewLabel.font = .monospacedSystemFont(ofSize: 13, weight: .medium)
+        previewLabel.font = .monospacedSystemFont(ofSize: 13, weight: .semibold)
         previewLabel.textColor = .white
-        previewLabel.backgroundColor = UIColor(white: 0.16, alpha: 1.0)
-        previewLabel.layer.cornerRadius = 6
+        previewLabel.backgroundColor = UIColor(red: 0.14, green: 0.16, blue: 0.21, alpha: 1.0)
+        previewLabel.layer.cornerRadius = 7
+        previewLabel.layer.borderColor = UIColor(white: 1.0, alpha: 0.16).cgColor
+        previewLabel.layer.borderWidth = 0.8
         previewLabel.clipsToBounds = true
         previewLabel.lineBreakMode = .byTruncatingHead
 
-        let clearButton = makeActionKey(title: "Xóa hết", bg: UIColor(white: 0.28, alpha: 1.0), width: 68, action: #selector(tapClear))
-        let closeButton = makeActionKey(title: "Đóng", bg: .systemRed, width: 58, action: #selector(tapClose))
+        let clearButton = CarPlayTouchButton(
+            title: "Xóa hết",
+            backgroundColor: UIColor(red: 0.28, green: 0.30, blue: 0.36, alpha: 1.0),
+            fontSize: 12,
+            onTap: { [weak self] in self?.onClear?() }
+        )
+        clearButton.widthAnchor.constraint(equalToConstant: 66).isActive = true
+
+        let closeButton = CarPlayTouchButton(
+            title: "Đóng",
+            backgroundColor: UIColor(red: 0.82, green: 0.20, blue: 0.22, alpha: 1.0),
+            fontSize: 12,
+            onTap: { [weak self] in self?.onClose?() }
+        )
+        closeButton.widthAnchor.constraint(equalToConstant: 56).isActive = true
 
         headerStack.addArrangedSubview(modeButton)
         headerStack.addArrangedSubview(previewLabel)
@@ -84,6 +101,7 @@ final class CarPlayKeyboardView: UIView {
         headerStack.addArrangedSubview(closeButton)
         rootStack.addArrangedSubview(headerStack)
 
+        // Keyboard rows
         let keysContainer = UIStackView()
         keysContainer.axis = .vertical
         keysContainer.spacing = 4
@@ -99,36 +117,70 @@ final class CarPlayKeyboardView: UIView {
         keysContainer.addArrangedSubview(makeKeyRow(rowTop, trackCase: true))
         keysContainer.addArrangedSubview(makeKeyRow(rowMid, trackCase: true))
 
+        // Row 4: Shift + z..m + Backspace
         let botRowStack = UIStackView()
         botRowStack.axis = .horizontal
         botRowStack.spacing = 4
         botRowStack.distribution = .fill
 
-        shiftButton.setTitle("⇧", for: .normal)
-        shiftButton.setTitleColor(.white, for: .normal)
-        shiftButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .bold)
-        shiftButton.backgroundColor = UIColor(white: 0.28, alpha: 1.0)
-        shiftButton.layer.cornerRadius = 6
-        shiftButton.widthAnchor.constraint(equalToConstant: 48).isActive = true
-        shiftButton.addTarget(self, action: #selector(toggleShift), for: .touchUpInside)
+        shiftButton = CarPlayTouchButton(
+            title: "⇧",
+            backgroundColor: UIColor(red: 0.25, green: 0.27, blue: 0.34, alpha: 1.0),
+            fontSize: 15,
+            onTap: { [weak self] in self?.toggleShift() }
+        )
+        shiftButton.widthAnchor.constraint(equalToConstant: 46).isActive = true
         botRowStack.addArrangedSubview(shiftButton)
 
         let lettersStack = makeKeyRow(rowBot, trackCase: true)
         botRowStack.addArrangedSubview(lettersStack)
 
-        let backspaceBtn = makeActionKey(title: "⌫", bg: UIColor(white: 0.28, alpha: 1.0), width: 58, action: #selector(tapBackspace))
+        let backspaceBtn = CarPlayTouchButton(
+            title: "⌫",
+            backgroundColor: UIColor(red: 0.25, green: 0.27, blue: 0.34, alpha: 1.0),
+            fontSize: 15,
+            onTap: { [weak self] in self?.onBackspace?() }
+        )
+        backspaceBtn.widthAnchor.constraint(equalToConstant: 56).isActive = true
         botRowStack.addArrangedSubview(backspaceBtn)
         keysContainer.addArrangedSubview(botRowStack)
 
+        // Row 5: Shortcuts (.com, .vn) + Space + Go/Submit
         let bottomUtility = UIStackView()
         bottomUtility.axis = .horizontal
         bottomUtility.spacing = 4
         bottomUtility.distribution = .fill
 
-        let dotComBtn = makeShortcutKey(title: ".com", width: 58)
-        let dotVnBtn = makeShortcutKey(title: ".vn", width: 48)
-        let spaceBtn = makeActionKey(title: "Dấu cách", bg: UIColor(white: 0.24, alpha: 1.0), width: nil, action: #selector(tapSpace))
-        let goBtn = makeActionKey(title: "Đi / Tìm ↵", bg: .systemGreen, width: 108, action: #selector(tapSubmit))
+        let dotComBtn = CarPlayTouchButton(
+            title: ".com",
+            backgroundColor: UIColor(red: 0.25, green: 0.27, blue: 0.34, alpha: 1.0),
+            fontSize: 13,
+            onTap: { [weak self] in self?.onInsertText?(".com") }
+        )
+        dotComBtn.widthAnchor.constraint(equalToConstant: 56).isActive = true
+
+        let dotVnBtn = CarPlayTouchButton(
+            title: ".vn",
+            backgroundColor: UIColor(red: 0.25, green: 0.27, blue: 0.34, alpha: 1.0),
+            fontSize: 13,
+            onTap: { [weak self] in self?.onInsertText?(".vn") }
+        )
+        dotVnBtn.widthAnchor.constraint(equalToConstant: 46).isActive = true
+
+        let spaceBtn = CarPlayTouchButton(
+            title: "Dấu cách",
+            backgroundColor: UIColor(red: 0.20, green: 0.22, blue: 0.28, alpha: 1.0),
+            fontSize: 13,
+            onTap: { [weak self] in self?.onInsertText?(" ") }
+        )
+
+        let goBtn = CarPlayTouchButton(
+            title: "Đi / Tìm ↵",
+            backgroundColor: UIColor(red: 0.14, green: 0.65, blue: 0.32, alpha: 1.0),
+            fontSize: 13,
+            onTap: { [weak self] in self?.onSubmit?() }
+        )
+        goBtn.widthAnchor.constraint(equalToConstant: 104).isActive = true
 
         bottomUtility.addArrangedSubview(dotComBtn)
         bottomUtility.addArrangedSubview(dotVnBtn)
@@ -144,13 +196,16 @@ final class CarPlayKeyboardView: UIView {
         stack.distribution = .fillEqually
 
         for key in keys {
-            let btn = UIButton(type: .system)
-            btn.setTitle(key, for: .normal)
-            btn.setTitleColor(.white, for: .normal)
-            btn.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
-            btn.backgroundColor = UIColor(white: 0.22, alpha: 1.0)
-            btn.layer.cornerRadius = 6
-            btn.addTarget(self, action: #selector(tapCharacterKey(_:)), for: .touchUpInside)
+            let btn = CarPlayTouchButton(
+                title: key,
+                backgroundColor: UIColor(red: 0.18, green: 0.20, blue: 0.26, alpha: 1.0),
+                fontSize: 15,
+                weight: .semibold
+            )
+            btn.onTap = { [weak self, weak btn] in
+                guard let text = btn?.titleText else { return }
+                self?.onInsertText?(text)
+            }
             if trackCase && key.rangeOfCharacter(from: .letters) != nil {
                 letterButtons.append(btn)
             }
@@ -159,40 +214,14 @@ final class CarPlayKeyboardView: UIView {
         return stack
     }
 
-    private func makeShortcutKey(title: String, width: CGFloat) -> UIButton {
-        let btn = UIButton(type: .system)
-        btn.setTitle(title, for: .normal)
-        btn.setTitleColor(.white, for: .normal)
-        btn.titleLabel?.font = .systemFont(ofSize: 13, weight: .semibold)
-        btn.backgroundColor = UIColor(white: 0.28, alpha: 1.0)
-        btn.layer.cornerRadius = 6
-        btn.widthAnchor.constraint(equalToConstant: width).isActive = true
-        btn.addTarget(self, action: #selector(tapCharacterKey(_:)), for: .touchUpInside)
-        return btn
-    }
-
-    private func makeActionKey(title: String, bg: UIColor, width: CGFloat?, action: Selector) -> UIButton {
-        let btn = UIButton(type: .system)
-        btn.setTitle(title, for: .normal)
-        btn.setTitleColor(.white, for: .normal)
-        btn.titleLabel?.font = .systemFont(ofSize: 13, weight: .bold)
-        btn.backgroundColor = bg
-        btn.layer.cornerRadius = 6
-        if let w = width {
-            btn.widthAnchor.constraint(equalToConstant: w).isActive = true
-        }
-        btn.addTarget(self, action: action, for: .touchUpInside)
-        return btn
-    }
-
     private func updateHeaderUI() {
         switch mode {
         case .addressBar:
-            modeButton.setTitle("Chế độ: URL", for: .normal)
-            modeButton.backgroundColor = .systemBlue
+            modeButton.titleText = "Chế độ: URL"
+            modeButton.setNormalBackground(UIColor(red: 0.12, green: 0.45, blue: 0.90, alpha: 1.0))
         case .webInput:
-            modeButton.setTitle("Chế độ: Ô Web", for: .normal)
-            modeButton.backgroundColor = .systemPurple
+            modeButton.titleText = "Chế độ: Ô Web"
+            modeButton.setNormalBackground(UIColor(red: 0.56, green: 0.24, blue: 0.84, alpha: 1.0))
         }
         updatePreviewLabel()
     }
@@ -201,55 +230,32 @@ final class CarPlayKeyboardView: UIView {
         switch mode {
         case .addressBar:
             if currentBuffer.isEmpty {
-                previewLabel.text = "  Nhập địa chỉ web hoặc từ khóa Google..."
+                previewLabel.text = "  Nhập địa chỉ web hoặc từ khóa..."
                 previewLabel.textColor = UIColor(white: 0.65, alpha: 1.0)
             } else {
                 previewLabel.text = "  \(currentBuffer)|"
                 previewLabel.textColor = .white
             }
         case .webInput:
-            previewLabel.text = "  Đang gõ trực tiếp vào ô nhập trên trang web..."
-            previewLabel.textColor = UIColor(red: 0.78, green: 0.68, blue: 1.0, alpha: 1.0)
+            previewLabel.text = "  Gõ trực tiếp vào ô tìm kiếm trên web..."
+            previewLabel.textColor = UIColor(red: 0.80, green: 0.70, blue: 1.0, alpha: 1.0)
         }
     }
 
-    @objc private func toggleMode() {
+    private func toggleMode() {
         mode = (mode == .addressBar) ? .webInput : .addressBar
         onModeChanged?(mode)
     }
 
-    @objc private func toggleShift() {
+    private func toggleShift() {
         isUppercase.toggle()
-        shiftButton.backgroundColor = isUppercase ? .systemBlue : UIColor(white: 0.28, alpha: 1.0)
+        shiftButton.setNormalBackground(
+            isUppercase
+                ? UIColor(red: 0.12, green: 0.45, blue: 0.90, alpha: 1.0)
+                : UIColor(red: 0.25, green: 0.27, blue: 0.34, alpha: 1.0)
+        )
         for btn in letterButtons {
-            if let title = btn.title(for: .normal) {
-                btn.setTitle(isUppercase ? title.uppercased() : title.lowercased(), for: .normal)
-            }
+            btn.titleText = isUppercase ? btn.titleText.uppercased() : btn.titleText.lowercased()
         }
-    }
-
-    @objc private func tapCharacterKey(_ sender: UIButton) {
-        guard let text = sender.title(for: .normal) else { return }
-        onInsertText?(text)
-    }
-
-    @objc private func tapSpace() {
-        onInsertText?(" ")
-    }
-
-    @objc private func tapBackspace() {
-        onBackspace?()
-    }
-
-    @objc private func tapClear() {
-        onClear?()
-    }
-
-    @objc private func tapSubmit() {
-        onSubmit?()
-    }
-
-    @objc private func tapClose() {
-        onClose?()
     }
 }

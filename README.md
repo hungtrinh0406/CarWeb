@@ -1,5 +1,6 @@
-# CarWeb v1.2 — Trình duyệt Video Apple CarPlay Cảm Ứng Trực Tiếp (TrollStore iOS 15 – 17.0)
+# CarWeb v1.3 — Sửa lỗi nút trắng, lệch thanh dock và lỗi không nhận phím trên CarPlay
 
-## Bản cập nhật v1.2 (Mở khóa cảm ứng trực tiếp trên màn hình xe)
-- Chuyển từ `CPTemplateApplicationScene` (bị Apple chặn cảm ứng trực tiếp) sang **`UIWindowSceneSessionRoleCarPlay`** kèm quyền **`SBStarkCapable`** (cơ chế tương tự CarTube trên TrollStore), giúp chạm, cuộn trang web, bấm bàn phím ảo và chọn Bookmark trực tiếp 100% trên màn hình cảm ứng CarPlay.
-- Thêm nút nổi **`▼ Menu` / `✕ Thoát Full`** ở góc trên phải khi thu gọn thanh công cụ hoặc xem video toàn màn hình.
+## Sửa lỗi ở bản v1.3
+- Thay toàn bộ `UIButton(type: .system)` trên màn hình CarPlay bằng `CarPlayTouchButton` (`UIView` + `UILabel` + `touchesEnded`) để iOS CarPlay không ép nền trắng che mất chữ trắng và nhận chạm tức thì.
+- Căn chỉnh toàn bộ giao diện theo `safeAreaLayoutGuide.leadingAnchor` để không còn bị thanh Dock bên trái của CarPlay che mất nút `◀` và mép trái bàn phím.
+- Đồng bộ chữ đang gõ hiển thị trực tiếp lên cả **dòng link trên cùng** lẫn **ô xem trước trên bàn phím**.

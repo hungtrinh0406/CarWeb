@@ -11,6 +11,7 @@ final class CarPlaySceneDelegate: UIResponder, UIWindowSceneDelegate {
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
         let carWindow = UIWindow(windowScene: windowScene)
+        carWindow.overrideUserInterfaceStyle = .dark
         carWindow.rootViewController = CarPlayWebViewController()
         carWindow.makeKeyAndVisible()
         self.window = carWindow

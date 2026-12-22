@@ -5,8 +5,8 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
 
     private var webView: WKWebView!
     private let toolbarView = UIView()
-    private let urlBarButton = UIButton(type: .system)
-    private let floatingRestoreButton = UIButton(type: .system)
+    private var urlBarButton: CarPlayTouchButton!
+    private var floatingRestoreButton: CarPlayTouchButton!
     private let keyboardView = CarPlayKeyboardView()
     private let bookmarksView = CarPlayBookmarksView()
 
@@ -17,6 +17,7 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        overrideUserInterfaceStyle = .dark
         view.backgroundColor = .black
 
         setupToolbar()
@@ -32,28 +33,69 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
     }
 
     private func setupToolbar() {
-        toolbarView.backgroundColor = UIColor(red: 0.08, green: 0.10, blue: 0.14, alpha: 0.96)
+        toolbarView.backgroundColor = UIColor(red: 0.07, green: 0.09, blue: 0.13, alpha: 0.98)
         toolbarView.clipsToBounds = true
         toolbarView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(toolbarView)
 
-        let backBtn = makeToolbarButton(title: "◀", bg: UIColor(white: 0.22, alpha: 1.0), width: 38, action: #selector(tapBack))
-        let reloadBtn = makeToolbarButton(title: "↻", bg: UIColor(white: 0.22, alpha: 1.0), width: 38, action: #selector(tapReload))
+        let backBtn = CarPlayTouchButton(
+            title: "◀",
+            backgroundColor: UIColor(red: 0.22, green: 0.24, blue: 0.30, alpha: 1.0),
+            fontSize: 14,
+            onTap: { [weak self] in self?.handle(.goBack) }
+        )
+        backBtn.widthAnchor.constraint(equalToConstant: 36).isActive = true
 
-        urlBarButton.setTitle("Chạm để nhập URL hoặc tìm kiếm...", for: .normal)
-        urlBarButton.setTitleColor(.white, for: .normal)
-        urlBarButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
-        urlBarButton.titleLabel?.lineBreakMode = .byTruncatingTail
-        urlBarButton.contentHorizontalAlignment = .left
-        urlBarButton.contentEdgeInsets = UIEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
-        urlBarButton.backgroundColor = UIColor(white: 0.18, alpha: 1.0)
-        urlBarButton.layer.cornerRadius = 8
-        urlBarButton.addTarget(self, action: #selector(tapURLBar), for: .touchUpInside)
+        let reloadBtn = CarPlayTouchButton(
+            title: "↻",
+            backgroundColor: UIColor(red: 0.22, green: 0.24, blue: 0.30, alpha: 1.0),
+            fontSize: 15,
+            onTap: { [weak self] in self?.handle(.reload) }
+        )
+        reloadBtn.widthAnchor.constraint(equalToConstant: 36).isActive = true
 
-        let webKeyBtn = makeToolbarButton(title: "⌨ Web", bg: .systemPurple, width: 64, action: #selector(tapWebKeyboard))
-        let bookmarkBtn = makeToolbarButton(title: "★", bg: .systemOrange, width: 38, action: #selector(tapBookmarks))
-        let fullBtn = makeToolbarButton(title: "⛶", bg: .systemIndigo, width: 38, action: #selector(tapFullscreen))
-        let hideBtn = makeToolbarButton(title: "▲", bg: UIColor(white: 0.24, alpha: 1.0), width: 36, action: #selector(tapToggleToolbar))
+        urlBarButton = CarPlayTouchButton(
+            title: "Chạm để nhập URL hoặc tìm kiếm...",
+            backgroundColor: UIColor(red: 0.16, green: 0.18, blue: 0.24, alpha: 1.0),
+            textColor: .white,
+            fontSize: 13,
+            weight: .medium,
+            alignment: .left,
+            horizontalPadding: 10,
+            onTap: { [weak self] in self?.showKeyboard(mode: .addressBar) }
+        )
+
+        let webKeyBtn = CarPlayTouchButton(
+            title: "⌨ Web",
+            backgroundColor: UIColor(red: 0.54, green: 0.24, blue: 0.82, alpha: 1.0),
+            fontSize: 12,
+            onTap: { [weak self] in self?.showKeyboard(mode: .webInput) }
+        )
+        webKeyBtn.widthAnchor.constraint(equalToConstant: 62).isActive = true
+
+        let bookmarkBtn = CarPlayTouchButton(
+            title: "★",
+            backgroundColor: UIColor(red: 0.88, green: 0.50, blue: 0.10, alpha: 1.0),
+            fontSize: 15,
+            onTap: { [weak self] in self?.handle(.toggleBookmarks) }
+        )
+        bookmarkBtn.widthAnchor.constraint(equalToConstant: 36).isActive = true
+
+        let fullBtn = CarPlayTouchButton(
+            title: "⛶",
+            backgroundColor: UIColor(red: 0.26, green: 0.36, blue: 0.84, alpha: 1.0),
+            fontSize: 15,
+            onTap: { [weak self] in self?.handle(.toggleVideoFullscreen) }
+        )
+        fullBtn.widthAnchor.constraint(equalToConstant: 36).isActive = true
+
+        let hideBtn = CarPlayTouchButton(
+            title: "▲",
+            backgroundColor: UIColor(red: 0.22, green: 0.24, blue: 0.30, alpha: 1.0),
+            fontSize: 13,
+            onTap: { [weak self] in self?.handle(.toggleToolbar) }
+        )
+        hideBtn.widthAnchor.constraint(equalToConstant: 34).isActive = true
 
         let stack = UIStackView(arrangedSubviews: [backBtn, reloadBtn, urlBarButton, webKeyBtn, bookmarkBtn, fullBtn, hideBtn])
         stack.axis = .horizontal
@@ -66,27 +108,15 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
 
         NSLayoutConstraint.activate([
             toolbarView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            toolbarView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            toolbarView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            toolbarView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            toolbarView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             toolbarHeightConstraint,
 
             stack.topAnchor.constraint(equalTo: toolbarView.topAnchor, constant: 5),
-            stack.leadingAnchor.constraint(equalTo: toolbarView.leadingAnchor, constant: 8),
-            stack.trailingAnchor.constraint(equalTo: toolbarView.trailingAnchor, constant: -8),
+            stack.leadingAnchor.constraint(equalTo: toolbarView.leadingAnchor, constant: 6),
+            stack.trailingAnchor.constraint(equalTo: toolbarView.trailingAnchor, constant: -6),
             stack.bottomAnchor.constraint(equalTo: toolbarView.bottomAnchor, constant: -5)
         ])
-    }
-
-    private func makeToolbarButton(title: String, bg: UIColor, width: CGFloat, action: Selector) -> UIButton {
-        let btn = UIButton(type: .system)
-        btn.setTitle(title, for: .normal)
-        btn.setTitleColor(.white, for: .normal)
-        btn.titleLabel?.font = .systemFont(ofSize: 13, weight: .bold)
-        btn.backgroundColor = bg
-        btn.layer.cornerRadius = 8
-        btn.widthAnchor.constraint(equalToConstant: width).isActive = true
-        btn.addTarget(self, action: action, for: .touchUpInside)
-        return btn
     }
 
     private func setupWebView() {
@@ -102,29 +132,29 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
 
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: toolbarView.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
     }
 
     private func setupFloatingRestoreButton() {
-        floatingRestoreButton.setTitle("▼ Menu", for: .normal)
-        floatingRestoreButton.setTitleColor(.white, for: .normal)
-        floatingRestoreButton.titleLabel?.font = .systemFont(ofSize: 12, weight: .bold)
-        floatingRestoreButton.backgroundColor = UIColor.black.withAlphaComponent(0.65)
+        floatingRestoreButton = CarPlayTouchButton(
+            title: "▼ Menu",
+            backgroundColor: UIColor.black.withAlphaComponent(0.75),
+            fontSize: 12,
+            horizontalPadding: 10,
+            onTap: { [weak self] in self?.tapFloatingRestore() }
+        )
         floatingRestoreButton.layer.cornerRadius = 14
-        floatingRestoreButton.layer.borderColor = UIColor(white: 1.0, alpha: 0.25).cgColor
-        floatingRestoreButton.layer.borderWidth = 1
-        floatingRestoreButton.contentEdgeInsets = UIEdgeInsets(top: 5, left: 10, bottom: 5, right: 10)
         floatingRestoreButton.isHidden = true
         floatingRestoreButton.translatesAutoresizingMaskIntoConstraints = false
-        floatingRestoreButton.addTarget(self, action: #selector(tapFloatingRestore), for: .touchUpInside)
         view.addSubview(floatingRestoreButton)
 
         NSLayoutConstraint.activate([
             floatingRestoreButton.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 8),
-            floatingRestoreButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -10)
+            floatingRestoreButton.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -10),
+            floatingRestoreButton.heightAnchor.constraint(equalToConstant: 28)
         ])
     }
 
@@ -134,8 +164,8 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
         view.addSubview(keyboardView)
 
         NSLayoutConstraint.activate([
-            keyboardView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            keyboardView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            keyboardView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            keyboardView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             keyboardView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             keyboardView.heightAnchor.constraint(equalTo: view.safeAreaLayoutGuide.heightAnchor, multiplier: 0.62)
         ])
@@ -153,7 +183,9 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
             self?.handleKeyboardSubmit()
         }
         keyboardView.onClose = { [weak self] in
-            self?.keyboardView.isHidden = true
+            guard let self = self else { return }
+            self.keyboardView.isHidden = true
+            self.updateURLBarTitle(self.webView.url?.absoluteString ?? WebSessionManager.shared.currentURLString)
         }
 
         bookmarksView.isHidden = true
@@ -162,8 +194,8 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
 
         NSLayoutConstraint.activate([
             bookmarksView.topAnchor.constraint(equalTo: toolbarView.bottomAnchor),
-            bookmarksView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            bookmarksView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            bookmarksView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            bookmarksView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
             bookmarksView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         ])
 
@@ -191,17 +223,17 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
         }
     }
 
-    private func updateURLBarTitle(_ urlString: String) {
-        urlBarButton.setTitle(urlString, for: .normal)
+    private func updateURLBarTitle(_ text: String) {
+        urlBarButton.titleText = text
     }
 
     private func updateFloatingButtonState() {
         if isVideoFilled {
-            floatingRestoreButton.setTitle("✕ Thoát Full", for: .normal)
+            floatingRestoreButton.titleText = "✕ Thoát Full"
             floatingRestoreButton.isHidden = false
             view.bringSubviewToFront(floatingRestoreButton)
         } else if !isToolbarVisible {
-            floatingRestoreButton.setTitle("▼ Menu", for: .normal)
+            floatingRestoreButton.titleText = "▼ Menu"
             floatingRestoreButton.isHidden = false
             view.bringSubviewToFront(floatingRestoreButton)
         } else {
@@ -209,17 +241,7 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
         }
     }
 
-    // MARK: - Toolbar Actions
-
-    @objc private func tapBack() { handle(.goBack) }
-    @objc private func tapReload() { handle(.reload) }
-    @objc private func tapURLBar() { showKeyboard(mode: .addressBar) }
-    @objc private func tapWebKeyboard() { showKeyboard(mode: .webInput) }
-    @objc private func tapBookmarks() { handle(.toggleBookmarks) }
-    @objc private func tapFullscreen() { handle(.toggleVideoFullscreen) }
-    @objc private func tapToggleToolbar() { handle(.toggleToolbar) }
-
-    @objc private func tapFloatingRestore() {
+    private func tapFloatingRestore() {
         if isVideoFilled {
             handle(.toggleVideoFullscreen)
         }
@@ -232,11 +254,13 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
         bookmarksView.isHidden = true
         if !keyboardView.isHidden && keyboardView.mode == mode {
             keyboardView.isHidden = true
+            updateURLBarTitle(webView.url?.absoluteString ?? WebSessionManager.shared.currentURLString)
             return
         }
         keyboardView.mode = mode
         if mode == .addressBar {
             keyboardView.currentBuffer = ""
+            updateURLBarTitle("Nhập địa chỉ hoặc từ khóa...")
         }
         keyboardView.isHidden = false
         view.bringSubviewToFront(keyboardView)
@@ -248,6 +272,7 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
         switch keyboardView.mode {
         case .addressBar:
             keyboardView.currentBuffer += text
+            updateURLBarTitle(keyboardView.currentBuffer)
         case .webInput:
             injectTextToWebInput(text)
         }
@@ -259,6 +284,7 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
             if !keyboardView.currentBuffer.isEmpty {
                 keyboardView.currentBuffer.removeLast()
             }
+            updateURLBarTitle(keyboardView.currentBuffer.isEmpty ? "Nhập địa chỉ hoặc từ khóa..." : keyboardView.currentBuffer)
         case .webInput:
             let js = """
             (function() {
@@ -289,6 +315,7 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
         switch keyboardView.mode {
         case .addressBar:
             keyboardView.currentBuffer = ""
+            updateURLBarTitle("Nhập địa chỉ hoặc từ khóa...")
         case .webInput:
             let js = """
             (function() {
@@ -318,6 +345,8 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
             keyboardView.isHidden = true
             if let url = WebSessionManager.shared.normalizeInputToURL(raw) {
                 handle(.loadURL(url))
+            } else {
+                updateURLBarTitle(webView.url?.absoluteString ?? WebSessionManager.shared.currentURLString)
             }
         case .webInput:
             keyboardView.isHidden = true
@@ -464,7 +493,7 @@ final class CarPlayWebViewController: UIViewController, WKNavigationDelegate, WK
     // MARK: - WKNavigationDelegate
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if let urlStr = webView.url?.absoluteString {
+        if let urlStr = webView.url?.absoluteString, keyboardView.isHidden {
             updateURLBarTitle(urlStr)
         }
         WebSessionManager.shared.updateCurrentPage(url: webView.url, title: webView.title)
